@@ -19,9 +19,29 @@ while True:
     response = client.chat.completions.create(
         model="deepseek-flash",
         messages=history,
-        stream=False,
+        stream=True,
         reasoning_effort="high",
         extra_body={"thinking": {"type": "enabled"}},
     )
-    print(f"DeepSeek: {response.choices[0].message.content}")
-    history.append({"role": "assistant", "content": response.choices[0].message.content})
+
+
+    
+    history_content = ""
+    history_reasoning = ""
+    print("[Thinking:]", end="",flush=True)
+
+    
+    for chunk in response:
+        if not chunk.choices[0].delta.content:
+            print(chunk.choices[0].delta.reasoning_content, end="", flush=True)
+        else:
+            print("\n[Answer:]", end="",flush=True)
+            print(chunk.choices[0].delta.content, end="", flush=True)
+            history_content += chunk.choices[0].delta.content
+            break
+    for chunk in response:
+        if chunk.choices[0].finish_reason != "stop":
+                print(chunk.choices[0].delta.content, end="", flush=True)
+                history_content += chunk.choices[0].delta.content
+    history.append({"role": "assistant", "content": history_content})
+    print()
