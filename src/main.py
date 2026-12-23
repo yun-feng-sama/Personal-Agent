@@ -1,7 +1,6 @@
 import os
 from openai import OpenAI
 import openai
-import tests.test_main as test_main
 
 
 def chat_completions_create(response,history):
@@ -37,7 +36,7 @@ def user_input():
             if message == '-1':
                 break
             history.append({"role": "user", "content": message})
-            yield history
+            return history
 def response_stream(client,history):
     response = client.chat.completions.create(
                 model="deepseek-flash",
@@ -76,8 +75,8 @@ def main():
         print('API配置异常')
 
 if __name__ == "__main__":
-    ctrl=input("1.对话\n2.测试\n请选择:")
+    ctrl=input("1.对话\n2.敬请期待……\n请选择:")
     if ctrl=="1":
         main()
     elif ctrl=="2":
-        test_main.test_main()
+        print("敬请期待……")

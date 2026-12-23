@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import main
+import src.main as main
 
 
 def _load_test_samples():
@@ -31,23 +31,20 @@ def _fake_chunk(content=None, reasoning_content=None, finish_reason=None):
     )
 
 
-def test_user_input_yields_growing_history(monkeypatch):
-    """user_input 是生成器：逐轮追加 user 消息并 yield 同一个 history 列表。"""
-    replies = iter(["hello", "world", "-1"])
+def test_user_input_returns_history(monkeypatch):
+    """user_input 读入一条用户消息后返回含 system + user 的 history 列表。"""
+    replies = iter(["hello", "-1"])
     monkeypatch.setattr(builtins, "input", lambda *a, **k: next(replies))
 
-    gen = main.user_input()
-    first = next(gen)
-    first_snapshot = list(first)  # yield 的是同一列表引用，先存副本
-    assert first_snapshot == [
+    history = main.user_input()
+
+    assert history == [
         {"role": "system", "content": "You are a helpful assistant"},
         {"role": "user", "content": "hello"},
     ]
-    second = next(gen)
-    assert second is first
-    assert second == first_snapshot + [{"role": "user", "content": "world"}]
-    with pytest.raises(StopIteration):
-        next(gen)
+
+    # 输入 -1 时 break，函数无显式返回值，结果为 None
+    assert main.user_input() is None
 
 
 def test_get_client_uses_given_credentials(monkeypatch):
@@ -148,7 +145,7 @@ def test_main_loop_wires_functions(monkeypatch):
 
     def consume(response, history):
         calls.append(("consume", response))
-        list(history)  # 真正驱动 user_input 生成器读取用户输入
+        assert history[-1] == {"role": "user", "content": "hi"}
         raise StopLoop
 
     monkeypatch.setattr(main, "chat_completions_create", consume)

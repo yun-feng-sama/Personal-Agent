@@ -46,6 +46,12 @@ python main.py
 
 按提示输入内容，输入 `-1` 退出。
 
+## 测试
+
+```bash
+pytest -q
+```
+
 ## 项目结构
 
 - `main.py` — 对话入口
