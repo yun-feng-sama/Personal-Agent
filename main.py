@@ -1,28 +1,12 @@
-
 import os
 from openai import OpenAI
 import openai
-import test
+import tests.test_main as test_main
 
 
-def main(client,history):
-    while True:
-        message = input("User(-1 exit): ")
-        if message == '-1':
-            break
-        history.append({"role": "user", "content": message})
-        response = client.chat.completions.create(
-            model="deepseek-flash",
-            messages=history,
-            stream=True,
-            reasoning_effort="high",
-            extra_body={"thinking": {"type": "enabled"}},
-        )
-
+def chat_completions_create(response,history):
         history_content = ""
         print("[Thinking:]", end="",flush=True)
-
-        
         for chunk in response:
             if not chunk.choices[0].delta.content:
                 print(chunk.choices[0].delta.reasoning_content, end="", flush=True)
@@ -38,23 +22,62 @@ def main(client,history):
         history.append({"role": "assistant", "content": history_content})
         print()
 
-
-ctrl=input("1.对话\n2.测试\n请选择:")
-if ctrl=="1":
+def get_client(api_key,base_url):
+     client = OpenAI(
+                 api_key=api_key,
+                 base_url=base_url,
+             )
+     return client
+def user_input():
+    history = [
+                {"role": "system", "content": "You are a helpful assistant"},
+            ]
+    while True:
+            message = input("User(-1 exit): ")
+            if message == '-1':
+                break
+            history.append({"role": "user", "content": message})
+            yield history
+def response_stream(client,history):
+    response = client.chat.completions.create(
+                model="deepseek-flash",
+                messages=history,
+                stream=True,
+                reasoning_effort="high",
+                extra_body={"thinking": {"type": "enabled"}},
+            )
+    return response
+def api_key_input():
+        ques=input("请选择API传入模式\n1.传入api_key\n2.使用环境变量API\n请选择:")
+        if ques == "1":
+            api_key = input("请输入API密钥: ")
+        else:
+            api_key = os.environ.get('DEEPSEEK_API_KEY')
+        return api_key
+def base_url_input():
+    ques=input("请选择base_url传入模式\n1.传入base_url\n2.使用默认base_url(DeepSeek)\n请选择:")
+    if ques == "1":
+        base_url = input("请输入base_url: ")
+    else:
+        base_url="https://api.deepseek.com"
+    return base_url
+def main():
     try:
-        client = OpenAI(
-            api_key=os.environ.get('DEEPSEEK_API_KEY'),
-            base_url="https://api.deepseek.com",
-        )
-
-        history = [
-            {"role": "system", "content": "You are a helpful assistant"},
-        ]
-
-        main(client,history)
+        api_key = api_key_input()
+        base_url = base_url_input()
+        client = get_client(api_key, base_url)
+        while True:
+            history=user_input()
+            response=response_stream(client,history)
+            chat_completions_create(response,history)
     except openai.OpenAIError as e:
         print("缺少凭据。请传入 api_key、workload_identity、admin_api_key，或设置 OPENAI_API_KEY 或 OPENAI_ADMIN_KEY 环境变量。")
     except openai.APIConnectionError as e:
         print('API配置异常')
-elif ctrl=="2":
-    pass
+
+if __name__ == "__main__":
+    ctrl=input("1.对话\n2.测试\n请选择:")
+    if ctrl=="1":
+        main()
+    elif ctrl=="2":
+        test_main.test_main()
