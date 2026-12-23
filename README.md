@@ -6,13 +6,13 @@
 
 - 调用 DeepSeek `deepseek-flash` 模型
 - 实时流式打印思考过程（reasoning）与最终回答
-- 多轮对话历史在当前会话内保留
-- 输入 `-1` 退出
+- 支持手动传入 `api_key` / `base_url`，或使用环境变量与默认 DeepSeek 地址
+- 输入 `-1` 结束本轮输入
 
 ## 环境要求
 
 - Python 3.10+
-- DeepSeek API Key
+- DeepSeek API Key（也可在运行时手动输入）
 
 ## 安装
 
@@ -20,11 +20,11 @@
 pip install -e .
 ```
 
-依赖（见 `pyproject.toml`）会随安装自动拉取。
+依赖（见 `pyproject.toml`）会随安装自动拉取，包含 `openai` 与 `pytest`。
 
 ## 配置
 
-设置环境变量 `DEEPSEEK_API_KEY`：
+使用环境变量模式时，设置 `DEEPSEEK_API_KEY`：
 
 Windows PowerShell:
 
@@ -41,10 +41,15 @@ export DEEPSEEK_API_KEY="你的 API Key"
 ## 运行
 
 ```bash
-python main.py
+python src/main.py
 ```
 
-按提示输入内容，输入 `-1` 退出。
+按提示操作：
+
+1. 选择 `1.对话` 进入对话（当前 `2.敬请期待……` 为占位）
+2. 选择 API 传入模式：`1.传入api_key` 或 `2.使用环境变量API`
+3. 选择 base_url 传入模式：`1.传入base_url` 或 `2.使用默认base_url(DeepSeek)`
+4. 按 `User(-1 exit): ` 提示输入内容，输入 `-1` 结束输入
 
 ## 测试
 
@@ -54,5 +59,7 @@ pytest -q
 
 ## 项目结构
 
-- `main.py` — 对话入口
+- `src/main.py` — 对话入口与各交互/请求函数
+- `tests/test_main.py` — 单元测试（用 `monkeypatch` 隔离外部依赖）
+- `conftest.py` — 将项目根目录加入 `sys.path`，便于导入 `src.main`
 - `pyproject.toml` — 项目元数据与依赖
