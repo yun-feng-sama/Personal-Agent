@@ -32,7 +32,7 @@ def user_input():
                 {"role": "system", "content": "You are a helpful assistant"},
             ]
     while True:
-            message = input("User(-1 exit): ")
+            message = input("[User:]")
             if message == '-1':
                 break
             history.append({"role": "user", "content": message})

@@ -16,11 +16,44 @@
 
 ## 安装
 
+在项目根目录创建并激活虚拟环境（`.venv`）：
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+若 PowerShell 提示禁止运行脚本，可先执行 `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`。
+
+Windows CMD:
+
+```cmd
+python -m venv .venv
+.\.venv\Scripts\activate.bat
+```
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+激活后安装项目及依赖：
+
 ```bash
 pip install -e .
 ```
 
-依赖（见 `pyproject.toml`）会随安装自动拉取，包含 `openai` 与 `pytest`。
+依赖（见 `pyproject.toml`）会随安装自动拉取，包含 `openai` 与 `pytest`。如需固定为当前实际安装的版本，可再执行：
+
+```bash
+pip install -r requirements.lock
+```
+
+`requirements.lock` 锁定了 `openai` 与 `pytest` 的实际版本；退出虚拟环境执行 `deactivate`。
 
 ## 配置
 
