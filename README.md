@@ -41,19 +41,14 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-激活后安装项目及依赖：
-
-```bash
-pip install -e .
-```
-
-依赖（见 `pyproject.toml`）会随安装自动拉取，包含 `openai` 与 `pytest`。如需固定为当前实际安装的版本，可再执行：
+激活后先按锁定文件安装依赖，再以 `--no-deps` 安装本项目（避免 `pip` 按 `pyproject.toml` 中的 `>=` 重新解析并升级依赖）：
 
 ```bash
 pip install -r requirements.lock
+pip install --no-deps -e .
 ```
 
-`requirements.lock` 锁定了 `openai` 与 `pytest` 的实际版本；退出虚拟环境执行 `deactivate`。
+`requirements.lock` 由当前 `.venv` 的 `pip freeze` 生成，固定了 `openai`、`pytest` 及其全部传递依赖的实际版本；退出虚拟环境执行 `deactivate`。
 
 ## 配置
 

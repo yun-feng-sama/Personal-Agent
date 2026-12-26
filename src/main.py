@@ -65,6 +65,7 @@ def main():
         api_key = api_key_input()
         base_url = base_url_input()
         client = get_client(api_key, base_url)
+        print("欢迎使用DeepSeek对话机器人，输入-1退出")
         while True:
             history=user_input()
             response=response_stream(client,history)
