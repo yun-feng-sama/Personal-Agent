@@ -40,13 +40,16 @@ def get_client(api_key,base_url):
                  base_url=base_url,
              )
      return client
-def user_input(history):
+def user_input():
+    history = [
+            {"role": "system", "content": "You are a helpful assistant"},
+        ]
     while True:
             message = input("[User:]")
             if message == '-1':
-                break
+                raise KeyboardInterrupt
             history.append({"role": "user", "content": message})
-            return history
+            yield history
 def response_stream(client,history):
     response = client.chat.completions.create(
                 model="deepseek-flash",
@@ -76,13 +79,11 @@ def main():
         base_url = base_url_input()
         client = get_client(api_key, base_url)
         print("欢迎使用DeepSeek对话机器人，输入-1退出")
-        history = [
-            {"role": "system", "content": "You are a helpful assistant"},
-        ]
+        history_list = user_input()
         while True:
-            history=user_input(history)
-            response=response_stream(client,history)
-            chat_completions_create(response,history)
+            history = next(history_list)
+            response = response_stream(client, history)
+            chat_completions_create(response, history)
     except (EOFError, KeyboardInterrupt):
         print("\n输入已中断，程序退出。")
     except openai.APITimeoutError as e:
