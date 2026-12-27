@@ -4,6 +4,7 @@ import openai
 
 
 def chat_completions_create(response,history):
+    try:
         history_content = ""
         print("[Thinking:]", end="",flush=True)
         for chunk in response:
@@ -20,6 +21,18 @@ def chat_completions_create(response,history):
                     history_content += chunk.choices[0].delta.content
         history.append({"role": "assistant", "content": history_content})
         print()
+    except openai.APITimeoutError as e:
+        print(f"\n[异常] 流式响应超时：{e}")
+    except openai.APIConnectionError as e:
+        print("\n[异常] 流式响应连接中断，请检查网络或 base_url 配置。")
+    except openai.APIStatusError as e:
+        print(f"\n[异常] API 返回错误（状态码 {e.status_code}）：{e.message}")
+    except openai.OpenAIError as e:
+        print(f"\n[异常] API 错误：{e}")
+    except (IndexError, AttributeError, TypeError, ValueError) as e:
+        print(f"\n[异常] 响应流格式异常：{e}")
+    except Exception as e:
+        print(f"\n[异常] 处理响应时发生未知错误：{e}")
 
 def get_client(api_key,base_url):
      client = OpenAI(
@@ -70,15 +83,32 @@ def main():
             history=user_input(history)
             response=response_stream(client,history)
             chat_completions_create(response,history)
+    except (EOFError, KeyboardInterrupt):
+        print("\n输入已中断，程序退出。")
+    except openai.APITimeoutError as e:
+        print(f"请求超时：{e}")
+    except openai.AuthenticationError as e:
+        print(f"认证失败，请检查 api_key：{e}")
+    except openai.RateLimitError as e:
+        print(f"请求频率超限或额度不足：{e}")
+    except openai.APIStatusError as e:
+        print(f"API 返回错误（状态码 {e.status_code}）：{e.message}")
     except openai.APIConnectionError as e:
         print('API配置异常')
     except openai.OpenAIError as e:
         print("缺少凭据。请传入 api_key、workload_identity、admin_api_key，或设置 OPENAI_API_KEY 或 OPENAI_ADMIN_KEY 环境变量。")
+    except (ValueError, TypeError) as e:
+        print(f"参数配置异常：{e}")
 
 
 if __name__ == "__main__":
-    ctrl=input("1.对话\n2.敬请期待……\n请选择:")
-    if ctrl=="1":
-        main()
-    elif ctrl=="2":
-        print("敬请期待……")
+    try:
+        ctrl=input("1.对话\n2.敬请期待……\n请选择:")
+        if ctrl=="1":
+            main()
+        elif ctrl=="2":
+            print("敬请期待……")
+    except (EOFError, KeyboardInterrupt):
+        print("\n输入已中断，程序退出。")
+    except Exception as e:
+        print(f"发生未知异常：{e}")

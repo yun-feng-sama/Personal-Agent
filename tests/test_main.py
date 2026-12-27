@@ -5,6 +5,8 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx2
+import openai
 import pytest
 
 import src.main as main
@@ -36,7 +38,9 @@ def test_user_input_returns_history(monkeypatch):
     replies = iter(["hello", "-1"])
     monkeypatch.setattr(builtins, "input", lambda *a, **k: next(replies))
 
-    history = main.user_input()
+    history = main.user_input([
+        {"role": "system", "content": "You are a helpful assistant"},
+    ])
 
     assert history == [
         {"role": "system", "content": "You are a helpful assistant"},
@@ -44,7 +48,7 @@ def test_user_input_returns_history(monkeypatch):
     ]
 
     # 输入 -1 时 break，函数无显式返回值，结果为 None
-    assert main.user_input() is None
+    assert main.user_input(history) is None
 
 
 def test_get_client_uses_given_credentials(monkeypatch):
@@ -158,3 +162,73 @@ def test_main_loop_wires_functions(monkeypatch):
         ("stream", "CLIENT"),
         ("consume", "RESPONSE"),
     ]
+
+
+_REQUEST = httpx2.Request("POST", "https://api.deepseek.com")
+_RESPONSE = httpx2.Response(401, request=_REQUEST)
+
+
+def _raise(exc):
+    def fail(*args, **kwargs):
+        raise exc
+    return fail
+
+
+@pytest.mark.parametrize(
+    ("raised", "expected"),
+    [
+        (EOFError(), "输入已中断"),
+        (KeyboardInterrupt(), "输入已中断"),
+        (openai.APITimeoutError(_REQUEST), "请求超时"),
+        (
+            openai.AuthenticationError("bad key", response=_RESPONSE, body=None),
+            "认证失败",
+        ),
+        (
+            openai.RateLimitError("rate limit", response=_RESPONSE, body=None),
+            "请求频率超限或额度不足",
+        ),
+        (
+            openai.APIStatusError("server error", response=_RESPONSE, body=None),
+            "API 返回错误（状态码 401）",
+        ),
+        (openai.APIConnectionError(request=_REQUEST), "API配置异常"),
+        (openai.OpenAIError("missing"), "缺少凭据"),
+        (ValueError("bad value"), "参数配置异常"),
+    ],
+)
+def test_main_handles_exceptions(monkeypatch, capsys, raised, expected):
+    """main() 对输入中断、参数与 API 异常给出友好提示，不抛原始 traceback。"""
+    monkeypatch.setattr(builtins, "input", _raise(raised))
+
+    assert main.main() is None
+    assert expected in capsys.readouterr().out
+
+
+def test_main_does_not_swallow_unknown_exceptions(monkeypatch):
+    """未知异常继续向上抛出，交由入口统一处理，避免掩盖程序错误。"""
+    monkeypatch.setattr(builtins, "input", _raise(RuntimeError("boom")))
+
+    with pytest.raises(RuntimeError, match="boom"):
+        main.main()
+
+
+def test_chat_completions_create_handles_stream_error():
+    """流式读取中途抛出连接异常时，打印提示且不追加残缺的 assistant 消息。"""
+    def broken_stream():
+        yield _fake_chunk(content="", reasoning_content="思考中")
+        raise openai.APIConnectionError(request=_REQUEST)
+
+    history = [{"role": "system", "content": "You are a helpful assistant"}]
+
+    assert main.chat_completions_create(broken_stream(), history) is None
+    assert len(history) == 1
+
+
+def test_chat_completions_create_handles_malformed_chunk(capsys):
+    """响应块缺少 choices 时，打印格式异常提示而不崩溃。"""
+    history = [{"role": "system", "content": "You are a helpful assistant"}]
+
+    assert main.chat_completions_create([SimpleNamespace(choices=[])], history) is None
+    assert "响应流格式异常" in capsys.readouterr().out
+    assert len(history) == 1
